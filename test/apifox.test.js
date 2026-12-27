@@ -109,3 +109,31 @@ test('malformed offline JSON and conflicting CLI options do not overwrite',async
     assert.equal((await cli(cwd,'--file','bad.json','--url','https://example.invalid')).code,1);
     assert.equal(await fs.readFile(file,'utf8'),'keep me');
 });
+
+test('unsupported documents cannot overwrite either previously generated output', async t => {
+    const cwd = await temp(t);
+    const source = path.join(cwd, 'openapi.json');
+    await fs.writeFile(source, JSON.stringify(doc));
+    assert.equal((await cli(cwd, '--file', source)).code, 0);
+    const outputs = ['types/api.service.d.ts', '.vscode/api.code-snippets']
+        .map(file => path.join(cwd, file));
+    const before = await Promise.all(outputs.map(file => fs.readFile(file)));
+    const unsupported = [
+        [{ openapi: '3.0.3', paths: {} }, /GET.*POST/],
+        [{ openapi: '3.0.3', paths: { '/item': { patch: {} } } }, /GET.*POST/],
+        [{ swagger: '2.0', paths: { '/item': { post: {
+            parameters: [{ in: 'body', name: 'body', schema: {
+                type: 'object', required: ['title'], properties: { title: { type: 'string' } }
+            } }]
+        } } } }, /Swagger 2\.0.*OpenAPI 3\.0/]
+    ];
+    for (const [input, message] of unsupported) {
+        await fs.writeFile(source, JSON.stringify(input));
+        const run = await cli(cwd, '--file', source);
+        assert.equal(run.code, 1, run.stdout);
+        assert.match(run.stderr, message);
+        for (const [index, file] of outputs.entries()) {
+            assert.deepEqual(await fs.readFile(file), before[index]);
+        }
+    }
+});

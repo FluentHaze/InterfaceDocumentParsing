@@ -17,7 +17,7 @@ node apifox.js --url 'http://127.0.0.1:4523/export/openapi/3?version=3.0'
 node apifox.js
 ```
 
-在当前工作目录生成 `types/api.service.d.ts` 和 `.vscode/api.code-snippets`，不存在的目录会自动创建；已有同名文件会被覆盖，请先备份手工修改。无效 JSON、HTTP 错误与接口命名冲突会退出失败，不生成输出。
+在当前工作目录生成 `types/api.service.d.ts` 和 `.vscode/api.code-snippets`，不存在的目录会自动创建；已有同名文件会被覆盖，请先备份手工修改。无效 JSON、HTTP 错误、接口命名冲突、空 paths 或仅包含不支持的请求方法时会退出失败，保留已有输出。请在 Apifox 选择 OpenAPI 3.0 JSON；不支持 Swagger 2.0。
 
 ## 解析范围
 

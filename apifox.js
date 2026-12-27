@@ -95,6 +95,9 @@ function snippetBody(document, name, schema, method) {
 }
 
 function generate(document) {
+    if (isObject(document) && document.swagger === '2.0') {
+        throw new Error('不支持 Swagger 2.0，请在 Apifox 导出 OpenAPI 3.0 JSON 后重试');
+    }
     if (!isObject(document) || !isObject(document.paths)) throw new Error('需要包含 paths 对象的 OpenAPI JSON 文档');
     const methods = [];
     const interfaces = [];
@@ -126,6 +129,9 @@ function generate(document) {
                 description: String(operation.summary ?? '')
             };
         }
+    }
+    if (methods.length === 0) {
+        throw new Error('文档没有可生成的 GET 或 POST 接口，已保留原有输出；请检查导出范围');
     }
     const types = `declare namespace IService {
     type ISuccessCallback = (data: any, msg: string) => void;
